@@ -54,6 +54,25 @@ final class CommunityBuilderTest extends TestCase
         $this->assertSame([], $this->builder($answers)->directory('unknown'));
     }
 
+    public function testDirectoryComesFromTheCopyWhenTheServerFails(): void
+    {
+        $store = new ApiDocumentStore();
+        $now = new \DateTimeImmutable('2026-01-01 12:00');
+        $good = [self::DIRECTORY => (string) json_encode(['a' => 'https://api/a.json'])];
+
+        $this->builder($good, $store)->directory(null, $now);
+        $messages = [];
+        $directory = $this->builder([self::DIRECTORY => 503], $store)->directory(null, $now->modify('+1 hour'), static function (string $m) use (&$messages): void {
+            $messages[] = $m;
+        });
+
+        $this->assertSame(['a' => 'https://api/a.json'], $directory);
+        $this->assertCount(1, $messages);
+
+        $this->expectException(RuntimeException::class);
+        $this->builder([self::DIRECTORY => 503], $store)->directory(null, $now->modify('+25 hours'));
+    }
+
     public function testAMissingDirectoryStopsTheRun(): void
     {
         $this->expectException(RuntimeException::class);

@@ -70,7 +70,7 @@ final class ParseRun
         $communities = new CommunityBuilder($this->fetcher, $state, $this->directoryUrl, $this->apiDocuments);
 
         $log('fetching community directory');
-        $directory = $communities->directory($only);
+        $directory = $communities->directory($only, $now, $log);
 
         $log(sprintf('fetching %d community API files', count($directory)));
         $builds = $communities->fromDirectory($directory, $skip, $now);
