@@ -195,7 +195,7 @@ final class DriftDetectorTest extends TestCase
     {
         $current = $previous = [];
 
-        foreach (['a', 'b', 'c', 'd', 'e'] as $key) {
+        foreach (['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h', 'i', 'j'] as $key) {
             $current[] = self::now($key, CommunityReport::NO_DATA, null, 0);
             $previous[] = self::before($key);
         }
@@ -203,7 +203,7 @@ final class DriftDetectorTest extends TestCase
         $events = $this->detect($current, $previous);
         $this->assertContains('alert:many-communities-lost:run', self::kinds($events));
 
-        $fewer = $this->detect(array_slice($current, 0, 4), array_slice($previous, 0, 4));
+        $fewer = $this->detect(array_slice($current, 0, 9), array_slice($previous, 0, 9));
         $this->assertNotContains('alert:many-communities-lost:run', self::kinds($fewer));
     }
 

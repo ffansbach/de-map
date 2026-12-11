@@ -4,6 +4,7 @@ Die [README](../README.md) erklärt, was die Freifunk-Karte ist und wie du sie l
 
 | Du möchtest … | Lies … |
 |---|---|
+| Karte und Parser **als Docker-Container** betreiben (Coolify) | [Betrieb im Docker-Container](docker.md) |
 | den **Parser** einrichten und betreiben | [Parser-Server einrichten](parser-server.md) |
 | die **Karte** auf einen Webserver bringen | [Webserver einrichten](webserver.md) |
 | eine **Einstellung nachschlagen** | [Konfiguration: Referenz](konfiguration.md) und [Befehle des Parsers](befehle.md) |
@@ -16,6 +17,7 @@ Die [README](../README.md) erklärt, was die Freifunk-Karte ist und wie du sie l
 
 **Nach Rolle**
 
+- *Betreiber des Containers (Karte und Parser zusammen)*: [Betrieb im Docker-Container](docker.md), danach [Admin-Oberfläche](admin-oberflaeche.md), [Überwachung](ueberwachung.md), [Betrieb und Fehlersuche](betrieb.md)
 - *Betreiber der Karte (Webserver)*: [Webserver einrichten](webserver.md), danach [Konfiguration](konfiguration.md)
 - *Betreiber des Parsers (Server mit Cronjob)*: [Parser-Server einrichten](parser-server.md), [Admin-Oberfläche](admin-oberflaeche.md), [Überwachung](ueberwachung.md), [Betrieb und Fehlersuche](betrieb.md)
 - *Community-Betreiber*: [Meine Community fehlt auf der Karte](community.md)

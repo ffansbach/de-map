@@ -31,6 +31,9 @@ und im Parser in
 "statsPingUrl": "https://DEINE-DOMAIN/log_to_db.php?token=DAS-TOKEN-AUS-CONFIG-PHP"
 ```
 
+Im [Docker-Container](docker.md#statistik-optional) genügen die Variablen `FFK_DB_*`; Token und Aufruf
+richtet der Container selbst ein.
+
 Ob der Eintrag ankommt, siehst du am schnellsten direkt in der Datenbank:
 `SELECT MAX(ts), COUNT(*) FROM log;` – der neueste Zeitstempel sollte höchstens eine Stunde alt sein.
 Für eine reine Karte kannst du diesen Teil weglassen; der Reiter „Statistik“ bleibt dann ohne Funktion.

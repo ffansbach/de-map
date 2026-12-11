@@ -34,8 +34,8 @@ final readonly class UploadConfig
         $publishers = [];
 
         foreach (is_array($data['publishers'] ?? null) ? $data['publishers'] : [] as $index => $publisher) {
-            if (!is_array($publisher) || !in_array($publisher['type'] ?? null, ['https', 'ftp'], true)) {
-                throw new RuntimeException(sprintf('%s: publisher #%d needs a type of "https" or "ftp"', $file, $index + 1));
+            if (!is_array($publisher) || !in_array($publisher['type'] ?? null, ['https', 'ftp', 'local'], true)) {
+                throw new RuntimeException(sprintf('%s: publisher #%d needs a type of "https", "ftp" or "local"', $file, $index + 1));
             }
 
             $publishers[] = $publisher;
@@ -58,6 +58,12 @@ final readonly class UploadConfig
 
             $built[] = [match ($settings['type']) {
                 'https' => new HttpsPublisher($client, self::text($settings, 'url', $index), self::text($settings, 'secret', $index)),
+                'local' => new LocalPublisher(
+                    self::text($settings, 'directory', $index),
+                    self::number($settings, 'minCommunities', 10),
+                    self::number($settings, 'minRouters', 1000),
+                    (float) self::number($settings, 'maxShrink', 0.5),
+                ),
                 default => $this->ftp($settings, $index),
             }, $required];
         }
@@ -81,6 +87,17 @@ final readonly class UploadConfig
             self::text($settings, 'password', $index),
             is_string($settings['directory'] ?? null) ? $settings['directory'] : '/',
         );
+    }
+
+    /**
+     * @param array<string, mixed> $settings
+     * @return ($default is int ? int : float)
+     */
+    private static function number(array $settings, string $key, int|float $default): int|float
+    {
+        $value = $settings[$key] ?? null;
+
+        return is_int($value) || is_float($value) ? (is_int($default) ? (int) $value : (float) $value) : $default;
     }
 
     /**

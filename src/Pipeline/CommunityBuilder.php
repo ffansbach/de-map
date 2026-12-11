@@ -13,7 +13,7 @@ use FreifunkKarte\Source\Directory;
 use RuntimeException;
 
 /**
- * The first two rounds of a run: the community directory, then the API file of every community in it.
+ * The first two rounds of a run: the community directory (a copy of up to 24 h is used when it cannot be fetched), then the API file of every community in it.
  */
 final class CommunityBuilder
 {
@@ -28,8 +28,9 @@ final class CommunityBuilder
     /**
      * @return array<string, string> community key => API file URL
      */
-    public function directory(?string $only): array
+    public function directory(?string $only, ?DateTimeImmutable $now = null, ?callable $log = null): array
     {
+        $now ??= new DateTimeImmutable();
         $body = null;
         $results = $this->fetcher->fetch([$this->directoryUrl], static function (string $url, string $content) use (&$body): void {
             $body = $content;
@@ -37,6 +38,21 @@ final class CommunityBuilder
         $this->state->recordFetches($results);
 
         $directory = Directory::fromJson((string) $body);
+
+        if ($directory !== []) {
+            $this->apiDocuments?->save($this->directoryUrl, $directory, $now);
+        } else {
+            $stored = $this->apiDocuments?->load($this->directoryUrl, $now);
+            $copy = $stored === null ? [] : Directory::fromJson((string) json_encode($stored['document']));
+
+            if ($copy !== []) {
+                if ($log !== null) {
+                    $log(sprintf('community directory not available; using the copy saved at %s', $stored['savedAt']->format('Y-m-d H:i')));
+                }
+
+                $directory = $copy;
+            }
+        }
 
         if ($directory === []) {
             throw new RuntimeException('Community directory not available: ' . $this->directoryUrl);

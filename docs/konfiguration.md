@@ -3,6 +3,10 @@
 *Für: alle, die etwas einstellen: jede Konfigurationsdatei und jeder Schlüssel.*  
 [← Dokumentation](README.md) · [Übersicht](../README.md)
 
+Im [Docker-Container](docker.md) werden `config.php`, `upload.local.json`, `admin.local.json` und
+`integrations.local.json` aus Umgebungsvariablen erzeugt; `upload.config.php` entfällt. Die Variablen stehen
+in [docker.md](docker.md#umgebungsvariablen), ihre Bedeutung hier.
+
 Es gibt vier Orte, an denen etwas eingestellt wird. Nur die **fett** markierten Dateien sind für
 einen funktionierenden Betrieb zwingend.
 
@@ -78,6 +82,19 @@ Jeder Eintrag in `publishers` ist ein Auslieferungsweg. Es dürfen mehrere neben
 | `directory` | nein, Standard `/` | Zielordner auf dem Server |
 | `port` | nein, Standard `21` | |
 | `ssl` | nein, Standard `true` | FTP über TLS |
+| `required` | nein, Standard `true` | wie oben |
+
+**`"type": "local"`** (Parser und Karte auf demselben Rechner, z. B. im [Docker-Container](docker.md))
+
+Setzt die Dateien direkt in das `cache/`-Verzeichnis der Karte ein: jede Datei zuerst unter einem
+Zwischennamen, dann per Umbenennen an ihren Platz. Vorher die Prüfungen, die sonst `upload.php` macht.
+
+| Feld | Pflicht | Bedeutung |
+|---|---|---|
+| `directory` | ja | das `cache/`-Verzeichnis der Karte; muss existieren und beschreibbar sein |
+| `minCommunities` | nein, Standard `10` | weniger Communities: abgelehnt |
+| `minRouters` | nein, Standard `1000` | weniger Knoten: abgelehnt |
+| `maxShrink` | nein, Standard `0.5` | weniger als dieser Anteil der bisherigen Knoten: abgelehnt (`0` schaltet die Prüfung ab) |
 | `required` | nein, Standard `true` | wie oben |
 
 **`statsPingUrl`** (optional): wird nach einer erfolgreichen Auslieferung aufgerufen, siehe

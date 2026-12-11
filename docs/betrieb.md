@@ -19,6 +19,10 @@ Daten**, die nach Ursache sortiert, warum eine Community fehlt.
 408, 429, 5xx, leere oder keine JSON-Antwort), zeigt die Karte bis zu 24 Stunden lang die zuletzt
 gültigen Daten dieser Community und meldet das als Ereignis `stale-data`. Eine nicht mehr vorhandene
 Datei (404) und gültige, aber leere Listen werden dagegen geglaubt.
+Das gilt auch für das Community-Verzeichnis (`directory.json`): ist es nicht erreichbar oder
+enthält es nichts Brauchbares, nutzt der Lauf bis zu 24 Stunden lang die zuletzt gespeicherte Kopie
+(Logzeile `community directory not available; using the copy saved at ...`) statt als fehlgeschlagen
+zu gelten. Erst danach bricht der Lauf ab.
 
 **Typische Probleme**
 

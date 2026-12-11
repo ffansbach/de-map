@@ -28,7 +28,7 @@ final class DriftDetector
         private readonly int $minNodesForDrop = 20,
         private readonly float $dropRatio = 0.5,
         private readonly float $runDropRatio = 0.8,
-        private readonly int $manyLost = 5,
+        private readonly int $manyLost = 10,
     ) {
     }
 
