@@ -1,4 +1,6 @@
-config.php
+# the map settings (web/config.php) and the legacy root config.php; docker/config.php is tracked
+/config.php
+/web/config.php
 .phpunit.result.cache
 .idea
 
