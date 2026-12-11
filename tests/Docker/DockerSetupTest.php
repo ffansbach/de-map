@@ -49,7 +49,7 @@ final class DockerSetupTest extends TestCase
     private function php(string $code, array $environment): array
     {
         $process = proc_open(
-            [PHP_BINARY, '-n', '-r', $code],
+            [PHP_BINARY, '-n', '-d', 'display_errors=stderr', '-r', $code],
             [1 => ['pipe', 'w'], 2 => ['pipe', 'w']],
             $pipes,
             null,
@@ -127,16 +127,35 @@ final class DockerSetupTest extends TestCase
         $this->assertSame(1, $this->startContainer(['FFK_MIN_ROUTERS' => 'many'])[0]);
     }
 
+    /**
+     * Loads docker/config.php in a child PHP with this environment and returns what it set. The child writes
+     * the values into a file, not to stdout, so that nothing the PHP of the host prints gets in the way.
+     *
+     * @param array<string, string> $environment
+     * @return mixed
+     */
+    private function webConfig(array $environment): mixed
+    {
+        $file = $this->directory . '/web-config.json';
+        @unlink($file);
+        $code = 'require ' . var_export(dirname(__DIR__, 2) . '/docker/config.php', true) . ';'
+            . ' file_put_contents(' . var_export($file, true) . ', json_encode([$tileServerUrl, $mapInitalView, $dbAccess, $setDataLogPointToken, isset($ffkEnv)]));';
+
+        [$status, $output] = $this->php($code, $environment);
+        $this->assertFileExists($file, 'the child PHP stopped (exit ' . $status . '): ' . $output);
+
+        return json_decode((string) file_get_contents($file), true);
+    }
+
     public function testTheWebConfigComesFromTheEnvironment(): void
     {
-        $show = 'require ' . var_export(dirname(__DIR__, 2) . '/docker/config.php', true) . '; echo json_encode([$tileServerUrl, $mapInitalView, $dbAccess, $setDataLogPointToken, isset($ffkEnv)]);';
-
-        [, $defaults] = $this->php($show, []);
-        $this->assertSame(['https://tile.openstreetmap.de/{z}/{x}/{y}.png', ['latitude' => 51.16, 'longitude' => 10.45, 'zoom' => 6], [], '', false], json_decode($defaults, true));
+        $this->assertSame(['https://tile.openstreetmap.de/{z}/{x}/{y}.png', ['latitude' => 51.16, 'longitude' => 10.45, 'zoom' => 6], [], '', false], $this->webConfig([]));
 
         mkdir($this->directory . '/data/var', 0777, true);
         file_put_contents($this->directory . '/data/var/stats-token', "made-by-setup\n");
-        [, $set] = $this->php($show, ['FFK_TILE_URL' => 'https://t.example/{z}/{x}/{y}.png', 'FFK_MAP_ZOOM' => '8', 'FFK_DB_HOST' => 'db', 'FFK_DB_PASSWORD' => 'pw']);
-        $this->assertSame(['https://t.example/{z}/{x}/{y}.png', ['latitude' => 51.16, 'longitude' => 10.45, 'zoom' => 8], ['host' => 'db', 'db' => 'freifunk_karte', 'user' => 'freifunk_karte', 'pass' => 'pw'], 'made-by-setup', false], json_decode($set, true));
+        $this->assertSame(
+            ['https://t.example/{z}/{x}/{y}.png', ['latitude' => 51.16, 'longitude' => 10.45, 'zoom' => 8], ['host' => 'db', 'db' => 'freifunk_karte', 'user' => 'freifunk_karte', 'pass' => 'pw'], 'made-by-setup', false],
+            $this->webConfig(['FFK_TILE_URL' => 'https://t.example/{z}/{x}/{y}.png', 'FFK_MAP_ZOOM' => '8', 'FFK_DB_HOST' => 'db', 'FFK_DB_PASSWORD' => 'pw']),
+        );
     }
 }
