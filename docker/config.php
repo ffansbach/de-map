@@ -2,7 +2,7 @@
 
 /*
  * web/config.php of the Docker image: every setting comes from an environment variable (docs/docker.md).
- * Without any variable the map works with OpenStreetMap tiles, a view of Germany and no statistics.
+ * Without any variable the map works with OpenStreetMap tiles, a view of Germany and statistics in SQLite.
  */
 
 $ffkEnv = function ($name, $default = '') {
@@ -22,13 +22,19 @@ $mapInitalView = [
 
 $trackingCode = $ffkEnv('FFK_TRACKING_CODE');
 
-// statistics tab: only with a database
-$dbAccess = $ffkEnv('FFK_DB_HOST') === '' ? [] : [
-    'host' => $ffkEnv('FFK_DB_HOST'),
-    'db' => $ffkEnv('FFK_DB_NAME', 'freifunk_karte'),
-    'user' => $ffkEnv('FFK_DB_USER', 'freifunk_karte'),
-    'pass' => $ffkEnv('FFK_DB_PASSWORD'),
-];
+// statistics tab: SQLite in the volume, MySQL/MariaDB with FFK_DB_HOST, off with FFK_STATS=0
+if ($ffkEnv('FFK_STATS', '1') === '0') {
+    $dbAccess = [];
+} elseif ($ffkEnv('FFK_DB_HOST') !== '') {
+    $dbAccess = [
+        'host' => $ffkEnv('FFK_DB_HOST'),
+        'db' => $ffkEnv('FFK_DB_NAME', 'freifunk_karte'),
+        'user' => $ffkEnv('FFK_DB_USER', 'freifunk_karte'),
+        'pass' => $ffkEnv('FFK_DB_PASSWORD'),
+    ];
+} else {
+    $dbAccess = ['sqlite' => $ffkEnv('FFK_DATA_DIR', '/data') . '/var/stats.sqlite'];
+}
 
 // the token log_to_db.php checks: FFK_STATS_TOKEN, or the one setup.php made at the start of the container
 $setDataLogPointToken = $ffkEnv('FFK_STATS_TOKEN');

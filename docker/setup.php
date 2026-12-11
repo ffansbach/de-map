@@ -61,7 +61,7 @@ if ($env('FFK_MAX_SHRINK') !== '') {
 $upload = ['publishers' => [$local]];
 
 // statistics: after a successful run the parser asks log_to_db.php of its own web server to count the nodes
-if ($env('FFK_DB_HOST') !== '') {
+if ($env('FFK_STATS', '1') !== '0') {
     $token = $env('FFK_STATS_TOKEN');
     $tokenFile = $dataDir . '/var/stats-token';
 

@@ -23,5 +23,8 @@ config/admin.local.json
 web/upload.config.php
 config/upload.local.json
 
+# exports of the old web host's database (stats migration): never track
+/data migration/
+
 # security audit reports contain hashes and local paths: never track
 sec_findings*.md

@@ -1,6 +1,6 @@
 <?php
 /**
- * Log the number of communities and nodes to a mysql db.
+ * Log the number of nodes to the statistics database (MySQL or SQLite, see lib/log.php).
  * Those logs are used in the frontend to show a chart with historic data.
  */
 require_once __DIR__ . '/config.php';
@@ -13,17 +13,15 @@ if (!is_string($setDataLogPointToken) || $setDataLogPointToken === ''
     return;
 }
 
-if (!is_array($dbAccess)
-    || !isset($dbAccess['host'], $dbAccess['user'], $dbAccess['pass'], $dbAccess['db'])) {
+if (!log::isConfigured($dbAccess)) {
     echo 'no db config found';
     return;
 }
 
-$db = new \mysqli($dbAccess['host'], $dbAccess['user'], $dbAccess['pass'], $dbAccess['db']);
+// the details (host, user name, path) go to the server's error log, not into the response
+$log = log::connect($dbAccess);
 
-if ($db->connect_errno) {
-    // the details (host, user name) belong in the server's error log, not in the response
-    error_log('log_to_db.php: failed to connect to MySQL: (' . $db->connect_errno . ') ' . $db->connect_error);
+if ($log === null) {
     http_response_code(500);
     echo 'database not available';
     return;
@@ -32,7 +30,6 @@ if ($db->connect_errno) {
 $nodesJson = file_get_contents(__DIR__ . '/cache/result_routers.json');
 $nodes = json_decode($nodesJson);
 
-if (sizeof($nodes) > 0) {
-    $log = new log($db);
+if (is_array($nodes) && sizeof($nodes) > 0) {
     $log->add(sizeof($nodes));
 }

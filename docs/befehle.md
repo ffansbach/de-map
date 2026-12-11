@@ -11,6 +11,7 @@
 | `run … --upload` | … und anschließend ausliefern |
 | `upload --from=DIR` | die Dateien eines früheren Laufs ausliefern |
 | `upload:secret` | neues Upload-Geheimnis erzeugen |
+| `stats:import` | alte Statistik aus einem MySQL-Export in die SQLite-Datei übernehmen ([unten](#statsimport)) |
 | `runs [ID]` | Verlauf der Läufe; `--events` zeigt Warnungen und Alarme, `--community=KEY` eine Community |
 | `compare ALT NEU` | zwei Ergebnisverzeichnisse vergleichen, nach dem was auf der Karte steht |
 | `admin:password` / `admin:serve` | Admin-Oberfläche einrichten / ansehen |
@@ -36,3 +37,16 @@ Die wichtigsten Optionen von `run`:
 | `--no-history` | aus | den Lauf nicht festhalten, vergleichen oder melden (für Tests) |
 | `--directory-url=URL` | Freifunk-Verzeichnis | ein anderes Community-Verzeichnis lesen |
 | `--config-dir=DIR` | `config/` | Ordner mit den handgepflegten Listen |
+
+## stats:import
+
+Übernimmt die Statistik (Reiter „Statistik“) aus einem phpMyAdmin-Export der MySQL-Tabelle `log`
+in die SQLite-Datei ([Statistik](statistik.md#alte-daten-übernehmen-mysql--sqlite)).
+
+| Option | Standard | Bedeutung |
+|---|---|---|
+| `--from=DATEI.sql` | – (Pflicht) | der Export, Format SQL (mit `SET time_zone = "+00:00";`) |
+| `--db=DATEI` | `var/stats.sqlite` | die SQLite-Datei der Statistik |
+| `--replace` | aus | Zeilen, die schon in der Datei stehen, vorher löschen; ohne die Option bricht der Befehl dann ab |
+
+Der Befehl schreibt alles oder nichts: Ist der Export unvollständig oder kaputt, bleibt die Datei, wie sie war.
