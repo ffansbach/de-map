@@ -6,6 +6,7 @@ namespace FreifunkKarte\Tests\Publish;
 
 use FreifunkKarte\Publish\FtpPublisher;
 use FreifunkKarte\Publish\HttpsPublisher;
+use FreifunkKarte\Publish\LocalPublisher;
 use FreifunkKarte\Publish\UploadConfig;
 use GuzzleHttp\Client;
 use PHPUnit\Framework\TestCase;
@@ -55,6 +56,18 @@ final class UploadConfigTest extends TestCase
         $config = UploadConfig::fromJsonFile($this->write('up.json', (string) json_encode(['publishers' => [['type' => 'https', 'url' => 'https://x.example/u.php', 'secret' => str_repeat('k', 32)]]])));
 
         $this->assertTrue($config->build(new Client())[0][1]);
+    }
+
+    public function testALocalPublisherNeedsADirectory(): void
+    {
+        $config = UploadConfig::fromJsonFile($this->write('up.json', '{"publishers":[{"type":"local","directory":"/data/cache","maxShrink":0}]}'));
+
+        $this->assertInstanceOf(LocalPublisher::class, $config->build(new Client())[0][0]);
+        $this->assertSame('local /data/cache', $config->build(new Client())[0][0]->name());
+
+        $this->expectExceptionMessage('Upload publisher #1: "directory" is missing');
+
+        UploadConfig::fromJsonFile($this->write('up2.json', '{"publishers":[{"type":"local"}]}'))->build(new Client());
     }
 
     public function testAnUnknownTypeIsRefused(): void
