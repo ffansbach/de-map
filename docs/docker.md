@@ -43,7 +43,7 @@ Selbst bauen: `docker build -t freifunk-karte .` im Projektverzeichnis.
 3. **Persistent Storage:** ein Volume mit dem *Destination Path* `/data`. Ohne Volume ist nach jedem Deploy
    alles weg: Verlauf, gelerntes Wissen, und bis zum ersten Lauf ist die Karte leer.
 4. **Umgebungsvariablen** nach Bedarf setzen ([Tabelle unten](#umgebungsvariablen)). Ohne jede Variable
-   läuft die Karte mit OpenStreetMap-Kacheln, Blick auf Deutschland und ohne Statistik.
+   läuft die Karte mit OpenStreetMap-Kacheln, Blick auf Deutschland und mit Statistik in einer SQLite-Datei.
 5. **Scheduled Task** für den Parser: *Scheduled Tasks → + Add*, Name `Parser`, Command `ffk-parse`,
    Frequency `0 * * * *` (stündlich), Container: der der Anwendung.
 6. **Deploy.** Findet der Container beim Start noch keine Ergebnisdateien, startet er sofort einen ersten
@@ -70,7 +70,8 @@ Konfigurationsdateien des Parsers, `docker/config.php` ist das `config.php` der 
 | `FFK_ADMIN_TITLE`, `FFK_TIMEZONE` | wie in [admin.local.json](konfiguration.md#configadminlocaljson-parser) | Titel und Zeitzone der Admin-Oberfläche |
 | `FFK_INTEGRATIONS_JSON` | leer | der ganze Inhalt von [`integrations.local.json`](konfiguration.md#configintegrationslocaljson-parser) (healthchecks.io, InfluxDB) als eine Zeile JSON |
 | `FFK_MIN_COMMUNITIES`, `FFK_MIN_ROUTERS`, `FFK_MAX_SHRINK` | `10`, `1000`, `0.5` | Plausibilitätsprüfung vor dem Ersetzen der Dateien ([`"type": "local"`](konfiguration.md#configuploadlocaljson-parser)) |
-| `FFK_DB_HOST`, `FFK_DB_NAME`, `FFK_DB_USER`, `FFK_DB_PASSWORD` | aus; Name und Benutzer `freifunk_karte` | MySQL/MariaDB für den Reiter Statistik |
+| `FFK_STATS` | `1` | `0`: Reiter Statistik ohne Daten, der Parser zählt nicht mit |
+| `FFK_DB_HOST`, `FFK_DB_NAME`, `FFK_DB_USER`, `FFK_DB_PASSWORD` | aus; Name und Benutzer `freifunk_karte` | Statistik in MySQL/MariaDB statt in `/data/var/stats.sqlite` |
 | `FFK_STATS_TOKEN` | wird erzeugt | Token für `log_to_db.php`; ohne Angabe erzeugt der Container eines und legt es in `/data/var/stats-token` ab |
 | `FFK_PARSE_ON_START` | `1` | `0`: beim Start ohne Ergebnisdateien keinen ersten Lauf starten |
 
@@ -90,12 +91,14 @@ Den ausgegebenen `passwordHash` als `FFK_ADMIN_PASSWORD_HASH` eintragen und neu 
 Variable als *Literal* markieren** (oder ohne *Is Build Variable*/Interpolation), denn der Hash enthält `$`.
 Mehr zur Oberfläche: [Admin-Oberfläche](admin-oberflaeche.md).
 
-## Statistik (optional)
+## Statistik
 
-Der Reiter „Statistik“ braucht MySQL/MariaDB. In Coolify z. B. eine MariaDB-Ressource im selben Projekt
-anlegen, darin die Tabelle `log` aus [Statistik](statistik.md) erzeugen und `FFK_DB_HOST` (interner
-Hostname der Datenbank), `FFK_DB_NAME`, `FFK_DB_USER`, `FFK_DB_PASSWORD` setzen. Den Rest erledigt der
-Container: Nach jedem erfolgreichen Lauf ruft der Parser `log_to_db.php` des eigenen Webservers auf.
+Der Reiter „Statistik“ funktioniert ohne Einstellung: Die Werte liegen in `/data/var/stats.sqlite` im
+Volume, und nach jedem erfolgreichen Lauf ruft der Parser `log_to_db.php` des eigenen Webservers auf.
+Die Werte des alten Webspace übernimmst du beim [Umzug](#umzug-vom-bisherigen-betrieb-lxc--webspace).
+Mit `FFK_DB_HOST` (interner Hostname, dazu `FFK_DB_NAME`, `FFK_DB_USER`, `FFK_DB_PASSWORD`) landen die
+Werte stattdessen in MySQL/MariaDB, die Tabelle `log` aus [Statistik](statistik.md#mysqlmariadb) musst
+du dort selbst anlegen. `FFK_STATS=0` schaltet die Statistik ab.
 
 ## Im Container arbeiten
 
@@ -106,6 +109,7 @@ Im Terminal des Containers (Coolify: *Terminal*; sonst `docker exec -it CONTAINE
 | `ffk-parse` | ein Lauf von Hand, genau wie der Scheduled Task; weitere Optionen gehen an `bin/parser run`, z. B. `ffk-parse -v` |
 | `runuser -u www-data -- php bin/parser runs` | Verlauf der Läufe ([Befehle](befehle.md)) |
 | `runuser -u www-data -- php bin/parser upload --from=var/out` | die Ergebnisse des letzten Laufs noch einmal einsetzen |
+| `runuser -u www-data -- php bin/parser stats:import --from=/data/var/log.sql --replace` | alte Statistik übernehmen ([Umzug](#umzug-vom-bisherigen-betrieb-lxc--webspace)) |
 
 `ffk-parse` läuft als `www-data` und verhindert, dass zwei Läufe gleichzeitig arbeiten (der zweite endet
 mit Exit-Code 75). Andere `bin/parser`-Befehle, die etwas schreiben, nicht als `root` starten, sondern mit
@@ -133,7 +137,15 @@ Davor gehört ein Reverse-Proxy mit HTTPS.
 ## Umzug vom bisherigen Betrieb (LXC + Webspace)
 
 1. Container wie oben einrichten, zunächst unter einer Test-Domain, und den ersten Lauf abwarten.
-2. Den Verlauf mitnehmen (optional): auf dem LXC den Cronjob anhalten, dann `var/parser.sqlite` und
-   `var/cache/` in das Volume kopieren (nach `/data/var/`), Container neu starten.
-3. Die Domain in Coolify auf die echte Adresse umstellen und den DNS-Eintrag auf den neuen Server zeigen lassen.
-4. Den Cronjob auf dem LXC endgültig entfernen; der alte Webspace (`upload.php`, FTP) wird nicht mehr gebraucht.
+2. Auf dem LXC den Cronjob anhalten. Ab jetzt bekommt der alte Webspace keine neuen Daten mehr.
+3. **Verlauf:** `var/parser.sqlite` (mit `parser.sqlite-wal`/`-shm`, falls vorhanden) und `var/cache/` des
+   LXC in das Volume kopieren (nach `/data/var/`). Das ersetzt die Läufe der Testphase.
+4. **Statistik:** in phpMyAdmin des alten Webspace die Tabelle `log` als **SQL** exportieren, die Datei nach
+   `/data/var/log.sql` ins Volume legen und im Terminal des Containers
+   `runuser -u www-data -- php bin/parser stats:import --from=/data/var/log.sql --replace` ausführen
+   (`--replace` ersetzt die Werte der Testphase). Danach `/data/var/log.sql` löschen.
+5. Container neu starten (der Start stellt die Dateirechte im Volume richtig).
+6. Prüfen: `runuser -u www-data -- php bin/parser runs` zeigt die alten Läufe, der Reiter „Statistik“ reicht
+   bis 2015 zurück und sieht aus wie auf der alten Seite.
+7. Die Domain in Coolify auf die echte Adresse umstellen und den DNS-Eintrag auf den neuen Server zeigen lassen.
+8. Den Cronjob auf dem LXC endgültig entfernen; der alte Webspace (`upload.php`, FTP) wird nicht mehr gebraucht.

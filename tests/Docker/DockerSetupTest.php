@@ -89,10 +89,21 @@ final class DockerSetupTest extends TestCase
         $this->assertStringContainsString('admin UI locked', $output);
         $this->assertDirectoryExists($this->directory . '/data/cache');
         $this->assertDirectoryExists($this->directory . '/data/var');
-        $this->assertSame(['publishers' => [['type' => 'local', 'directory' => $this->directory . '/data/cache', 'required' => true]]], $this->json('upload.local.json'));
+        $upload = $this->json('upload.local.json');
+        $this->assertSame([['type' => 'local', 'directory' => $this->directory . '/data/cache', 'required' => true]], $upload['publishers']);
+        $this->assertSame('http://127.0.0.1/log_to_db.php?token=' . trim((string) file_get_contents($this->directory . '/data/var/stats-token')), $upload['statsPingUrl'], 'statistics are on by default (SQLite)');
         $this->assertInstanceOf(LocalPublisher::class, UploadConfig::fromJsonFile($this->directory . '/config/upload.local.json')->build(new Client())[0][0]);
         $this->assertSame(['db' => $this->directory . '/data/var/parser.sqlite', 'user' => 'admin'], $this->json('admin.local.json'));
         $this->assertFileDoesNotExist($this->directory . '/config/integrations.local.json');
+    }
+
+    public function testStatisticsCanBeSwitchedOff(): void
+    {
+        [$status, $output] = $this->startContainer(['FFK_STATS' => '0']);
+
+        $this->assertSame(0, $status, $output);
+        $this->assertArrayNotHasKey('statsPingUrl', $this->json('upload.local.json'));
+        $this->assertSame([], $this->webConfig(['FFK_STATS' => '0'])[2]);
     }
 
     public function testVariablesReachTheConfigFiles(): void
@@ -149,7 +160,7 @@ final class DockerSetupTest extends TestCase
 
     public function testTheWebConfigComesFromTheEnvironment(): void
     {
-        $this->assertSame(['https://tile.openstreetmap.de/{z}/{x}/{y}.png', ['latitude' => 51.16, 'longitude' => 10.45, 'zoom' => 6], [], '', false], $this->webConfig([]));
+        $this->assertSame(['https://tile.openstreetmap.de/{z}/{x}/{y}.png', ['latitude' => 51.16, 'longitude' => 10.45, 'zoom' => 6], ['sqlite' => $this->directory . '/data/var/stats.sqlite'], '', false], $this->webConfig([]));
 
         mkdir($this->directory . '/data/var', 0777, true);
         file_put_contents($this->directory . '/data/var/stats-token', "made-by-setup\n");

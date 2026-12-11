@@ -42,9 +42,8 @@ function fetchStats()
 	global $dbAccess;
 	require 'lib/log.php';
 
-	$db = new mysqli($dbAccess['host'], $dbAccess['user'], $dbAccess['pass'], $dbAccess['db']);
-	$log = new log($db);
-	$data = $log->get();
+	$log = log::connect($dbAccess);
+	$data = $log === null ? array() : $log->get();
 
 	$min = array();
 	$max = array();

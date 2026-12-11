@@ -110,9 +110,9 @@ ihres letzten Kontakts bekannt ist.
 |  | Parser-Server | Webserver (Karte) |
 |---|---|---|
 | **PHP** | **8.4.1 oder neuer** (CLI) | **7.2 oder neuer** |
-| **Erweiterungen** | `curl`, `json`, `mbstring`, `pdo_sqlite`, `zlib`; `ftp` nur für den FTP-Upload | `zlib` (Upload), `json`; `mysqli` nur für die optionale Statistik |
+| **Erweiterungen** | `curl`, `json`, `mbstring`, `pdo_sqlite`, `zlib`; `ftp` nur für den FTP-Upload | `zlib` (Upload), `json`; `mysqli` oder `pdo_sqlite` nur für die optionale Statistik |
 | **Composer** | ja | nein |
-| **Datenbank** | SQLite-Datei (wird selbst angelegt) | keine (nur optional MySQL/MariaDB für die Statistik) |
+| **Datenbank** | SQLite-Datei (wird selbst angelegt) | keine (nur optional MySQL/MariaDB oder SQLite für die Statistik) |
 | **Netzwerk** | ausgehend HTTPS zu GitHub und zu allen Community-Servern | eingehend HTTPS vom Parser |
 | **Software** | Cron, `flock` | Apache oder nginx mit PHP (FPM oder mod_php), HTTPS |
 

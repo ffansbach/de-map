@@ -30,7 +30,7 @@ Alle `*.local.json`, `config.php` und `upload.config.php` stehen in der `.gitign
 | `$tileServerAttribution` | ja | Quellenangabe als HTML, wie sie der Kachelanbieter verlangt (Lizenzpflicht). |
 | `$mapInitalView` | ja | Startansicht: `array('latitude' => 51.16, 'longitude' => 10.45, 'zoom' => 6)`. Der Schreibfehler im Namen ist Absicht (historisch). |
 | `$trackingCode` | nein | HTML/JS-Schnipsel, der am Ende der Seite ausgegeben wird. |
-| `$dbAccess` | nein | Statistik: `array('host' => …, 'db' => …, 'user' => …, 'pass' => …)`; leeres Array = aus. |
+| `$dbAccess` | nein | [Statistik](statistik.md): MySQL/MariaDB mit `array('host' => …, 'db' => …, 'user' => …, 'pass' => …)` oder SQLite mit `array('sqlite' => '/pfad/stats.sqlite')`; leeres Array = aus. |
 | `$setDataLogPointToken` | nein | Statistik: Token, das `log_to_db.php` prüft. |
 
 
