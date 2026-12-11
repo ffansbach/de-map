@@ -1,0 +1,19 @@
+#!/bin/sh
+# One run of the parser inside the container: fetch everything, write var/out, check the result and put
+# it into /data/cache, where the map reads it (local publisher, config/upload.local.json from setup.php).
+# Coolify: Scheduled Task with the command "ffk-parse", hourly. Extra arguments go to "bin/parser run".
+set -eu
+
+if [ "$(id -u)" = 0 ]; then
+    exec runuser -u www-data -- "$0" "$@"
+fi
+
+cd /app
+status=0
+flock -n -E 75 /data/var/parse.lock php bin/parser run --out=var/out --upload "$@" || status=$?
+
+if [ "$status" = 75 ]; then
+    echo "ffk-parse: another run is still going, this one is skipped" >&2
+fi
+
+exit "$status"

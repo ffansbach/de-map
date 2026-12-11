@@ -49,3 +49,19 @@ mit Tests, und `composer check` muss durchlaufen. Dasselbe prüft die CI auf Git
 - Zeilenenden: LF, durchgesetzt von `.gitattributes`.
 - Jede Änderung an Einrichtung, Konfiguration, Auslieferung oder dem, was Betreiber sehen, aktualisiert im selben Commit die [README](../README.md) und das passende Dokument in `docs/`; die dort genannten Befehle werden ausprobiert. `composer docs` (`bin/check-docs`) prüft, dass alle Links und Anker funktionieren.
 - Die Dateien in `web/` müssen ohne Composer und ohne Zugriff auf das übrige Projekt laufen (der Webspace hat weder SSH noch Composer): Änderungen daran probierst du mit einer Kopie nur von `web/` aus.
+
+## Docker-Image
+
+`Dockerfile` (zweistufig: Composer-Abhängigkeiten, dann `php:8.4-apache`) und `docker/` (Apache-Site,
+`php.ini`, `entrypoint.sh`, `setup.php` = Konfiguration aus Umgebungsvariablen, `config.php` = `web/config.php`
+des Images, `ffk-parse`). Der Job `docker` in `.github/workflows/ci.yml` baut das Image nach `composer check`,
+startet es zur Probe und veröffentlicht es für `main` und `v*`-Tags in `ghcr.io/ffansbach/de-map`.
+Lokal prüfen:
+
+```bash
+docker build -t freifunk-karte .
+docker run --rm -p 8080:80 -v ffk-dev:/data freifunk-karte     # erster Lauf startet von selbst
+```
+
+Tests: `tests/Docker/DockerSetupTest` (`setup.php`, `config.php`), `tests/Publish/LocalPublisherTest`.
+Betrieb: [Docker-Container](docker.md).

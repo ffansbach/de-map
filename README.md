@@ -9,6 +9,7 @@
   <a href="https://www.freifunk-karte.de/">Live-Karte</a> ·
   <a href="#schnellstart-lokal-ausprobieren">Schnellstart</a> ·
   <a href="#produktivbetrieb-schritt-für-schritt">Produktivbetrieb</a> ·
+  <a href="docs/docker.md">Docker</a> ·
   <a href="docs/konfiguration.md">Konfiguration</a> ·
   <a href="docs/betrieb.md">Fehlersuche</a> ·
   <a href="docs/README.md">Dokumentation</a> ·
@@ -57,7 +58,8 @@ einzigen [Leaflet](https://leafletjs.com/)-Karte zusammen – derzeit mehr als 2
 - **Nachvollziehbar:** jeder Lauf wird in einer SQLite-Datei festgehalten, eine Admin-Oberfläche
   zeigt, was sich verändert hat und welche Karten keine Daten liefern
 - **Sicher:** TLS-Prüfung, Größenlimits, signierter Upload (HMAC) vom Parser zum Webserver
-- **Schlank im Betrieb:** alles für den Webserver liegt fertig im Verzeichnis [`web/`](web/). Du lädst es
+- **Zwei Betriebsarten:** ein fertiges Docker-Image mit Karte und Parser (`ghcr.io/ffansbach/de-map`, z. B.
+  für Coolify), oder getrennt: alles für den Webserver liegt fertig im Verzeichnis [`web/`](web/). Du lädst es
   hoch – ohne Datenbank, ohne Composer, ohne Build-Schritte, ohne Shell auf dem Server
 
 ## So funktioniert es
@@ -82,6 +84,9 @@ der **Webserver** liefert nur fertige Dateien aus (billig, läuft bei jedem Seit
                                         ▼
                                  Browser (Leaflet)
 ```
+
+Im [Docker-Container](docs/docker.md) laufen beide Kästen zusammen: Statt des Uploads setzt der Parser die
+Dateien nach denselben Prüfungen direkt in `cache/` ein.
 
 Ein Lauf im Einzelnen:
 
@@ -142,7 +147,11 @@ siehst du anschließend, was der Lauf gefunden hat.
 
 ## Produktivbetrieb Schritt für Schritt
 
-Zwei Rechner (oder derselbe): der **Parser-Server** sammelt und prüft die Daten, der **Webserver** zeigt
+**Am einfachsten: ein Container.** Das Image `ghcr.io/ffansbach/de-map` enthält Karte und Parser; es braucht
+nur ein Volume für `/data` und einen stündlichen Aufruf von `ffk-parse`. Anleitung (mit Coolify):
+[Betrieb im Docker-Container](docs/docker.md).
+
+**Getrennt auf Webspace und Parser-Server:** zwei Rechner (oder derselbe): der **Parser-Server** sammelt und prüft die Daten, der **Webserver** zeigt
 die Karte. Die Reihenfolge ist wichtig, weil das Geheimnis für den Upload auf beiden Seiten gebraucht wird.
 
 | # | Schritt | Wo | Anleitung |
@@ -169,6 +178,7 @@ Die Einzelheiten stehen in [`docs/`](docs/README.md), nach Aufgaben und Rollen s
 
 | Du möchtest … | Lies … |
 |---|---|
+| Karte und Parser **als Docker-Container** betreiben (Coolify) | [Betrieb im Docker-Container](docs/docker.md) |
 | den **Parser** einrichten und betreiben | [Parser-Server einrichten](docs/parser-server.md) |
 | die **Karte** auf einen Webserver bringen | [Webserver einrichten](docs/webserver.md) |
 | eine **Einstellung nachschlagen** | [Konfiguration: Referenz](docs/konfiguration.md), [Befehle des Parsers](docs/befehle.md) |

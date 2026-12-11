@@ -1,0 +1,22 @@
+# Only what the image needs (see Dockerfile). Never secrets, history or results.
+.git
+.github
+.claude
+.idea
+vendor
+var
+cache
+tests
+docs
+web/cache
+web/config.php
+web/upload.config.php
+config/*.local.json
+config.php
+*.md
+.php-cs-fixer*
+.phpunit*
+phpstan*.neon
+phpunit.xml
+test.php
+sec_findings*
